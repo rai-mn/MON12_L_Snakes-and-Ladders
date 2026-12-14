@@ -64,7 +64,7 @@ HTML_TEMPLATE = """
 
   <!-- 棋盤圖片 -->
   <div>
-    <img src="{{ url_for('static', filename='<img src="{{ url_for('static', filename='IMG_0590.jpeg') }}" alt="蛇梯棋棋盤" class="board-img">') }}" alt="蛇梯棋棋盤" class="board-img">
+  <img src="{{ url_for('static', filename='IMG_0590.jpeg') }}" alt="蛇梯棋棋盤" class="board-img">
   </div>
 
   <!-- 玩家位置與棋子圖片 -->
