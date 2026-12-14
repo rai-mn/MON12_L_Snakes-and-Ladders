@@ -89,9 +89,6 @@ HTML_TEMPLATE = """
       </li>
     </ul>
   </div>
-
-    {% endfor %}
-  </div>
 </body>
 </html>
 """
