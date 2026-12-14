@@ -40,11 +40,14 @@ HTML_TEMPLATE = """
   <title>蛇梯棋 Snakes and Ladders</title>
   <style>
     body { font-family: sans-serif; max-width: 720px; margin: 30px auto; padding: 0 16px; }
+    .board-img { max-width: 100%; border-radius: 8px; margin: 16px 0; }
     .board { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin: 20px 0; }
     .cell { border: 1px solid #ccc; padding: 6px; min-height: 52px; font-size: 12px; background: #fafafa; }
     .ladder { background: #e8f5e9; }
     .snake { background: #ffebee; }
     .players { margin: 12px 0; }
+    .players li { margin-bottom: 8px; list-style: none; }
+    .token { width: 32px; height: 32px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
     button { padding: 10px 18px; font-size: 16px; cursor: pointer; }
   </style>
 </head>
@@ -59,12 +62,31 @@ HTML_TEMPLATE = """
     <button type="submit">重新開始</button>
   </form>
 
+  <!-- 棋盤圖片 -->
+  <div>
+    <img src="{{ url_for('static', filename='IMG_0590.PNG') }}" alt="蛇梯棋棋盤" class="board-img">
+  </div>
+
+  <!-- 玩家位置與棋子圖片 -->
   <div class="players">
     <h3>玩家位置</h3>
-    <ul>
-      {% for name, info in players.items() %}
-        <li>{{ name }}：第 <strong>{{ info.pos }}</strong> 格</li>
-      {% endfor %}
+    <ul style="padding-left: 0;">
+      <li>
+        <img src="{{ url_for('static', filename='file_0000000002b08211ab60bf010420d14c.png') }}" alt="玩家1棋子" class="token">
+        玩家1（綠蛇）：第 <strong>{{ players["玩家1（綠蛇）"]["pos"] }}</strong> 格
+      </li>
+      <li>
+        <img src="{{ url_for('static', filename='file_0000000027e08209b19fa70e3c7696f9.png') }}" alt="玩家2棋子" class="token">
+        玩家2（粉紅蛇）：第 <strong>{{ players["玩家2（粉紅蛇）"]["pos"] }}</strong> 格
+      </li>
+      <li>
+        <img src="{{ url_for('static', filename='file_00000000363482118a2ee446c6d22f99.png') }}" alt="玩家3棋子" class="token">
+        玩家3（紫蛇）：第 <strong>{{ players["玩家3（紫蛇）"]["pos"] }}</strong> 格
+      </li>
+      <li>
+        <img src="{{ url_for('static', filename='file_00000000ca2882099888ef678538f7f9.png') }}" alt="玩家4棋子" class="token">
+        玩家4（藍蛇）：第 <strong>{{ players["玩家4（藍蛇）"]["pos"] }}</strong> 格
+      </li>
     </ul>
   </div>
 
