@@ -90,18 +90,6 @@ HTML_TEMPLATE = """
     </ul>
   </div>
 
-  <div class="board">
-    {% for n in range(100, 0, -1) %}
-      <div class="cell {% if n in ladders %}ladder{% elif n in snakes %}snake{% endif %}">
-        <div><strong>{{ n }}</strong></div>
-        {% if n in ladders %}<div>梯→{{ ladders[n] }}</div>{% endif %}
-        {% if n in snakes %}<div>蛇→{{ snakes[n] }}</div>{% endif %}
-        {% for name, info in players.items() %}
-          {% if info.pos == n %}
-            <div>• {{ name }}</div>
-          {% endif %}
-        {% endfor %}
-      </div>
     {% endfor %}
   </div>
 </body>
