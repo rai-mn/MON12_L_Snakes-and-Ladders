@@ -1,7 +1,10 @@
+import os
 import random
-from flask import Flask, render_template_string
+from flask import Flask, render_template_string, session, redirect, url_for
 
 app = Flask(__name__)
+# 【修改】session 要有密鑰才能用；每個瀏覽器的棋局存在自己的 cookie 裡
+app.secret_key = os.environ.get("SECRET_KEY", "mon12-l-snakes-and-ladders")
 
 def init_game_data():
     players = {
@@ -62,10 +65,22 @@ def pos_to_xy(pos):
     top_pct = (row_from_top + 0.5) * 10.0
     return left_pct, top_pct
 
+# 【修改】棋盤、梯子、蛇的固定資料大家共用沒關係；會變的東西（位置、輪到誰、訊息、贏家）改存到各自的 session
 players, ladders, snakes = init_game_data()
-turn_index = 0
-last_message = "遊戲開始！彩色蛇準備出發，請擲骰子。"
-winner = None
+
+
+def get_state():
+    """取得「這個瀏覽器」自己的棋局；第一次來就開一局新的"""
+    if "positions" not in session:
+        reset_state("遊戲開始！彩色蛇準備出發，請擲骰子。")
+    return session
+
+
+def reset_state(message):
+    session["positions"] = {name: 0 for name in players}
+    session["turn_index"] = 0
+    session["last_message"] = message
+    session["winner"] = None
 
 HTML_TEMPLATE = """
 <!doctype html>
@@ -194,14 +209,15 @@ HTML_TEMPLATE = """
 """
 
 def build_token_items():
+    positions = get_state()["positions"]   # 【修改】位置從自己的 session 拿
     # 統計同一格有多少隻蛇，讓同格的蛇稍微錯開
     pos_groups = {}
-    for name, info in players.items():
-        pos_groups.setdefault(info["pos"], []).append(name)
+    for name in players:
+        pos_groups.setdefault(positions[name], []).append(name)
 
     items = []
     for name, info in players.items():
-        pos = info["pos"]
+        pos = positions[name]
         left, top = pos_to_xy(pos)
         group = pos_groups[pos]
         stack_idx = group.index(name) if len(group) > 1 else 0
@@ -218,26 +234,28 @@ def build_token_items():
 
 @app.route("/", methods=["GET"])
 def index():
+    state = get_state()
     return render_template_string(
         HTML_TEMPLATE,
         token_items=build_token_items(),
-        message=last_message,
-        winner=winner,
+        message=state["last_message"],
+        winner=state["winner"],
     )
 
 @app.route("/roll", methods=["POST"])
 def roll():
-    global turn_index, last_message, winner
-    if winner:
-        return index()
+    state = get_state()   # 【修改】不再用 global，改讀自己的棋局
+    if state["winner"]:
+        return redirect(url_for("index"))
 
+    positions = state["positions"]
     player_names = list(players.keys())
-    current_player = player_names[turn_index % len(player_names)]
+    current_player = player_names[state["turn_index"] % len(player_names)]
     dice = random.randint(1, 6)
-    pos = players[current_player]["pos"] + dice
+    pos = positions[current_player] + dice
 
     if pos > 100:
-        pos = players[current_player]["pos"]
+        pos = positions[current_player]
         msg = f"{current_player} 擲出 {dice} 點，超過 100 格，停留在第 {pos} 格。"
     else:
         msg = f"{current_player} 擲出 {dice} 點，走到第 {pos} 格"
@@ -250,25 +268,23 @@ def roll():
         else:
             msg += "。"
 
-    players[current_player]["pos"] = pos
-    last_message = msg
+    positions[current_player] = pos
+    state["positions"] = positions          # 【修改】寫回 session
+    state["last_message"] = msg
 
     if pos == 100:
-        winner = current_player
-        last_message += f" 🎉 {current_player} 獲勝！"
+        state["winner"] = current_player
+        state["last_message"] += f" 🎉 {current_player} 獲勝！"
     else:
-        turn_index += 1
+        state["turn_index"] += 1
 
-    return index()
+    # 【修改】擲完轉回首頁，按 F5 重新整理才不會又擲一次
+    return redirect(url_for("index"))
 
 @app.route("/reset", methods=["POST"])
 def reset():
-    global players, ladders, snakes, turn_index, last_message, winner
-    players, ladders, snakes = init_game_data()
-    turn_index = 0
-    winner = None
-    last_message = "已重新開始！請擲骰子。"
-    return index()
+    reset_state("已重新開始！請擲骰子。")   # 【修改】只重設自己這一局，不會清掉別人的
+    return redirect(url_for("index"))
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000)
